@@ -185,7 +185,7 @@
   function applySettings() {
     const root = document.documentElement;
     const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const dark = state.settings.theme === 'dark' || (state.settings.theme === 'system' && prefersDark);
+    const dark = !r414LessonShell() && (state.settings.theme === 'dark' || (state.settings.theme === 'system' && prefersDark));
     root.dataset.theme = dark ? 'dark' : 'light';
     root.classList.toggle('theme-dark', dark);
     root.style.setProperty('--ui-user-scale', state.settings.fontScale === 'small' ? '.94' : state.settings.fontScale === 'large' ? '1.08' : '1');
@@ -537,11 +537,27 @@
     if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
   }
 
+  function r414LessonShell(){return !!window.nhskR4Mode?.active() || /\/modules\/new-hsk-course(?:\/|$)/i.test(window.location?.pathname||'');}
+  function refreshR4Mode(){
+    const mode=window.nhskR4Mode, active=r414LessonShell(), available=!!mode?.available?.();
+    const button=document.querySelector('[data-ui-theme-toggle]');
+    if(button){
+      button.textContent=active?(available&&!mode.source()?'Tùy':'SGK'):'◐';
+      button.title=active?(available?(mode.source()?'Theo SGK — chuyển Tùy chỉnh':'Tùy chỉnh — chuyển Theo SGK'):'Chế độ bài học'):'Đổi giao diện sáng hoặc tối';
+      button.setAttribute('aria-label',button.title);
+      button.disabled=active&&!available;
+      if(active)button.setAttribute('aria-pressed',String(available&&!mode.source()));else button.removeAttribute('aria-pressed');
+    }
+    const select=document.querySelector('[data-ui-setting=theme]');
+    if(select){select.disabled=active;select.value=active?'light':state.settings.theme;const row=select.closest?.('.ui-settings-row');if(row){row.hidden=active;row.style.display=active?'none':'';}}
+    applySettings();
+  }
   function bindEvents(drawer) {
     document.addEventListener('click', event => {
       if (event.target.closest('[data-ui-menu-open]')) { event.preventDefault(); openDrawer(); return; }
       if (event.target.closest('[data-ui-menu-close]') || event.target.matches('[data-ui-drawer-backdrop]')) { event.preventDefault(); closeDrawer(); return; }
       if (event.target.closest('[data-ui-theme-toggle]')) {
+        if(r414LessonShell()){if(window.nhskR4Mode?.available?.())window.nhskR4Mode.toggle();refreshR4Mode();return;}
         state.settings.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
         saveSettings(); applySettings(); syncSettings(drawer); return;
       }
@@ -554,6 +570,7 @@
     drawer.addEventListener('change', event => {
       const control = event.target.closest('[data-ui-setting]');
       if (!control) return;
+      if(r414LessonShell() && control.dataset.uiSetting==='theme'){control.value='light';return;}
       state.settings[control.dataset.uiSetting] = control.value;
       saveSettings(); applySettings();
     });
@@ -582,6 +599,7 @@
 
   function syncSettings(drawer) {
     drawer.querySelectorAll('[data-ui-setting]').forEach(control => {
+      if(r414LessonShell() && control.dataset.uiSetting==='theme'){control.value='light';return;}
       if (state.settings[control.dataset.uiSetting] != null) control.value = state.settings[control.dataset.uiSetting];
     });
   }
@@ -627,6 +645,7 @@
 
     syncSettings(drawer);
     bindEvents(drawer);
+    refreshR4Mode();
     applyStudyQuery();
     if (typeof window.setTimeout === 'function') window.setTimeout(() => recordCurrentLearningLocation(), 0);
     else recordCurrentLearningLocation();
@@ -640,7 +659,7 @@
     eventName: LEARNING_HISTORY_EVENT,
     key: LEARNING_HISTORY_KEY
   });
-  window.TiengTrungAppShell = Object.freeze({ mount, openDrawer, closeDrawer, refreshHierarchyBreadcrumb, setBreadcrumb: setHeaderBreadcrumb, routes: ROUTES });
+  window.TiengTrungAppShell = Object.freeze({ refreshR4Mode, mount, openDrawer, closeDrawer, refreshHierarchyBreadcrumb, setBreadcrumb: setHeaderBreadcrumb, routes: ROUTES });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount, { once: true });
   else mount();
 })();

@@ -913,3 +913,62 @@ html.nhsk-lightbox-open{overflow:hidden}
   .nhsk-grammar-practice-inline{padding:9px;border-radius:15px}
   .nhsk-grammar-practice-inline,.nhsk-grammar-practice-host{overflow-wrap:anywhere}
 }
+
+/* P1C-only: six source crops, native warmup gallery; no HSK1-3 selector changes. */
+.nhsk-app .nhsk-source-visuals--warmup-hsk4 .nhsk-source-visuals__grid {
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;
+}
+.nhsk-app .nhsk-source-visuals--warmup-hsk4 .nhsk-source-visual {
+  border-radius:8px;min-width:0;
+}
+.nhsk-app .nhsk-source-visuals--warmup-hsk4 .nhsk-source-visual__media img {
+  aspect-ratio:1.6;object-fit:cover;
+}
+
+/* HSK4 R2: separate choices, source photos, mobile first; legacy selectors untouched. */
+.nhsk-app .nhsk-h4-exercise-title{font-size:14px;margin:16px 0 8px;color:var(--text-primary,inherit)}
+.nhsk-app .nhsk-h4-cloze-options{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;margin:6px 0 12px}
+.nhsk-app .nhsk-h4-cloze-option{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;padding:8px;border:1px solid var(--border,#dce5df);border-radius:8px}
+.nhsk-app .nhsk-h4-cloze-option b{font-weight:700;color:#33845d;text-align:center}
+.nhsk-app .nhsk-h4-cloze-option span{min-width:0;overflow-wrap:anywhere;line-height:1.65}
+.nhsk-app .nhsk-h4-cloze-passage{line-height:1.8}
+.nhsk-app .nhsk-h4-writing-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.nhsk-app .nhsk-h4-writing-item{min-width:0;border:1px solid var(--border,#dce5df);border-radius:8px;padding:5px;text-align:center}
+.nhsk-app .nhsk-h4-writing-item .nhsk-source-visuals{margin:0}
+.nhsk-app .nhsk-h4-writing-item .nhsk-source-visuals__grid{grid-template-columns:minmax(0,1fr)}
+.nhsk-app .nhsk-h4-writing-item .nhsk-source-visual__media img{aspect-ratio:1.75;object-fit:cover;width:100%}
+.nhsk-app .nhsk-h4-writing-item p{margin:5px 0}
+.nhsk-app .nhsk-h4-writing-line{height:16px;border-bottom:1px solid var(--border,#dce5df)}
+
+.nhsk-app .nhsk-p2d-layers{display:grid;gap:3px;min-width:0;overflow-wrap:anywhere}.nhsk-app .nhsk-p2d-layers small{font-size:.85em;line-height:1.45}.nhsk-app .nhsk-p2d-tasks{margin-top:16px}.nhsk-app .nhsk-p2d-mcq{display:grid;gap:12px;margin:8px 0 16px}.nhsk-app .nhsk-p2d-mcq fieldset{min-width:0;margin:0;padding:10px;border:1px solid var(--border,#dce5df);border-radius:10px}.nhsk-app .nhsk-p2d-mcq legend{max-width:100%;font-weight:600;padding:0 4px}.nhsk-app .nhsk-p2d-option{display:grid;grid-template-columns:18px 18px minmax(0,1fr);align-items:start;gap:6px;padding:8px 4px;cursor:pointer}.nhsk-app .nhsk-p2d-option input{margin:4px 0;accent-color:#33845d}.nhsk-app .nhsk-p2d-listen{margin:6px 0;padding:6px 10px;border:1px solid var(--border,#dce5df);border-radius:8px;background:transparent;color:inherit}
+
+.nhsk-app .nhsk-p2d-mode{display:flex;justify-content:flex-end;gap:6px;padding:5px 8px}.nhsk-app .nhsk-p2d-mode button{font:inherit;font-size:.78rem;padding:5px 10px;border:1px solid #cbdad1;border-radius:8px;background:transparent;color:inherit}.nhsk-app .nhsk-p2d-mode button.is-active{background:#dcefe5;color:#236145}.nhsk-app .nhsk-p2d-tasks[data-p2d-position="before"]{margin:12px 0}
+
+.nhsk-p2d-polish .nhsk-toolbar{display:flex;flex-wrap:wrap;gap:4px}
+.nhsk-p2d-polish .nhsk-tabs{flex:1 1 100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+.nhsk-p2d-polish .nhsk-tab{white-space:nowrap}
+.nhsk-p2d-polish .nhsk-p2d-mode{margin-left:auto;padding:2px 4px}
+.nhsk-p2d-polish .nhsk-p2d-mode button.is-active{background:#cfeee2;color:#176653;border-color:#79b8a4;font-weight:750}
+.nhsk-p2d-polish .nhsk-dialogue-turn{border-left:4px solid var(--nhsk-accent-2,#68b982);background:color-mix(in srgb,var(--ui-surface,#fff) 96%,#68b982)}
+.nhsk-p2d-polish .nhsk-dialogue-turn:nth-child(even){border-left-color:var(--nhsk-accent-1,#6f9fe8)}
+.nhsk-p2d-polish .nhsk-p2d-tasks{border:1px solid color-mix(in srgb,var(--ui-text,#172c26) 14%,transparent);border-radius:12px;padding:10px;border-left:4px solid #6f9fe8}
+.nhsk-p2d-polish .nhsk-p2d-tasks h3{color:var(--ui-text,#172c26);font-weight:800}
+.nhsk-p2d-polish .nhsk-p2d-mcq fieldset{border-color:color-mix(in srgb,var(--ui-text,#172c26) 18%,transparent)}
+.nhsk-p2d-polish .nhsk-p2d-option{border-radius:7px;min-height:40px;align-items:center}
+.nhsk-p2d-polish .nhsk-p2d-option:has(input:checked){background:color-mix(in srgb,var(--ui-surface,#fff) 80%,#68b982);outline:1px solid #68b982}
+.nhsk-p2d-polish .nhsk-p2d-option b{color:#286e5b}
+
+.nhsk-app .nhsk-r413-row{margin:8px 0;padding:8px 0;border-bottom:1px solid var(--border,#dce5df)}
+.nhsk-app [data-r413-summary]{accent-color:#33845d}
+
+.nhsk-app .nhsk-toolbar{display:flex;flex-wrap:wrap;gap:4px}
+.nhsk-app .nhsk-tabs{flex:1 1 100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+.nhsk-app .nhsk-tab{white-space:nowrap}
+ /* R4.1.4: same existing semibold Han style for native and newly layered rows. */
+.nhsk-app :is(.nhsk-p2d-layers .nhsk-hanzi,.nhsk-dialogue-line--hanzi,.nhsk-passage-line--hanzi,.nhsk-grammar-example__hanzi,.nhsk-h4-cloze-option .nhsk-hanzi){
+ font-family:"Noto Serif SC","Songti SC",STSong,"Noto Serif CJK SC",SimSun,serif;
+ font-weight:600!important;
+ font-synthesis:weight;
+ color:#172c27;
+}
+.nhsk-app .nhsk-r414-objectives .nhsk-translation{font-size:inherit;color:inherit!important;font-weight:inherit;line-height:1.55}

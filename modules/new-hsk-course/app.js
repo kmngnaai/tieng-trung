@@ -516,8 +516,10 @@
     activeAudioButton = null;
   }
 
+  const nhskHsk4AudioLinks = Object.freeze({"1-5": "https://drive.google.com/file/d/1KnKCX7-cxn-RgyO0fa5NYV8bUv9X6Fgr/view", "1-7": "https://drive.google.com/file/d/1B0j1iA_qvRCKsUg6-vUv9pTKjGYsQzRf/view", "1-4": "https://drive.google.com/file/d/1WoAqP9UppxRi3N0FOHomn7hTMoscVa_M/view", "1-8": "https://drive.google.com/file/d/1gDx1rTQooHIhqh9BI2SM_XDdE8znWJeV/view", "1-6": "https://drive.google.com/file/d/1UplOVXi7EInBB8HWqgFttJCjvA0JofK-/view", "1-2": "https://drive.google.com/file/d/1Vl5FCdLHkuZ_-zWv5St5z9Lckn8_B_67/view", "1-1": "https://drive.google.com/file/d/1XUpJo68sAmHFiv6U-U2eEFdaLC1gSxoa/view", "1-3": "https://drive.google.com/file/d/19PBP1tb4r1bg-tjVw62GRb7r54lNCUtM/view", "2-1": "https://drive.google.com/file/d/1ac5y-2Ug7Nz7GV3PqlHNwGMn-yQatyV0/view?usp=drivesdk", "2-6": "https://drive.google.com/file/d/1ViEu_kizl7rQI0SSch27PjthOrGUZ9l1/view?usp=drivesdk", "3-5": "https://drive.google.com/file/d/1PtIaV3mm-FKTzt8Q0tVkGgYNoS4lHcOI/view?usp=drivesdk", "3-8": "https://drive.google.com/file/d/1lM6x0Mws0af_4i_42IaqDY0t9ta9UouR/view?usp=drivesdk", "3-6": "https://drive.google.com/file/d/1MgAAhB33LxggqJYSn0FKasgWnKA6pgzA/view?usp=drivesdk", "3-7": "https://drive.google.com/file/d/19huunG393L9lO1XO1ATeO1Oh6MLcfHgC/view?usp=drivesdk", "3-4": "https://drive.google.com/file/d/16ZU83FTVxyK1weBkzzDstr36SEqx1lnl/view?usp=drivesdk", "3-1": "https://drive.google.com/file/d/14OsKOoi1UPmnzpqq-q0r4W0o6L3v-NBm/view?usp=drivesdk", "3-2": "https://drive.google.com/file/d/1VE-QnmkLJJ9atCDhKqqHThtQ5C7SuSNX/view?usp=drivesdk", "3-3": "https://drive.google.com/file/d/1bsWS1AJvM8SkZHoPS1FI0OvB7Z9q05F1/view?usp=drivesdk", "2-7": "https://drive.google.com/file/d/19opKpI4ytYuKAsr-MqiGwjtC5sTd5Pto/view?usp=drivesdk", "2-8": "https://drive.google.com/file/d/1I9L9K0ieFHqWgrW_Dgnjr1WXqt8hRlow/view?usp=drivesdk", "2-2": "https://drive.google.com/file/d/1yF49lA_6mSmh7vShbD-08d1aSDiCSVfS/view?usp=drivesdk", "2-5": "https://drive.google.com/file/d/1Smin7fKdQHyq7bkcscan7TGEibGcSzha/view?usp=drivesdk", "2-3": "https://drive.google.com/file/d/12fYlBh_fXryzRQPp738tltCBZUB_Ykhf/view?usp=drivesdk", "2-4": "https://drive.google.com/file/d/1w66tmb81g-LvM9ylOghnvec5Xju1mjD4/view?usp=drivesdk"});
   function playTrack(ref, button) {
     if (!ref) return;
+    if(state.level === 4){ const url = nhskHsk4AudioLinks[ref]; if(url) window.open(url, '_blank', 'noopener,noreferrer'); else alert('Chưa có liên kết audio này'); return; }
     if (activeAudioButton === button && activeAudio && !activeAudio.paused) {
       activeAudio.pause();
       button.classList.remove('is-playing');
@@ -555,13 +557,13 @@
 
   function courseLessons(level = state.level) {
     return (state.manifest?.lessons || [])
-      .filter(item => Number(item.level) === Number(level) && String(item.status || '').includes('ready'))
+      .filter(item => Number(item.level) === Number(level) && (String(item.status || '').includes('ready') || (Number(item.level)===4 && item.status==='structured-candidate')))
       .sort((a, b) => Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0));
   }
 
   function currentCoursePosition() {
     const all = (state.manifest?.lessons || [])
-      .filter(item => String(item.status || '').includes('ready'))
+      .filter(item => (String(item.status || '').includes('ready') || (Number(item.level)===4 && item.status==='structured-candidate')))
       .sort((a, b) => Number(a.level || 0) - Number(b.level || 0) || Number(a.lessonNumber || 0) - Number(b.lessonNumber || 0));
     const index = all.findIndex(item => Number(item.level) === state.level && Number(item.lessonNumber) === state.lessonNumber);
     return { all, index };
@@ -640,6 +642,11 @@
   }
 
   function renderOfficialLearningProgress(level){
+    if(Number(level) === 4) {
+      const count=courseLessons(4).length;
+      const total=state.manifest?.course?.levels?.find(row=>Number(row.level)===4)?.lessonCount || 20;
+      return `<div class="nhsk-learning-progress">HSK 4 · ${count}/${total} bài</div>`;
+    }
     const view =
       officialLearningProgressView(level);
 
@@ -688,11 +695,13 @@
           <button type="button" class="nhsk-tab ${state.view === 'grouped' ? 'is-active' : ''}" data-nhsk-view="grouped" role="tab" aria-selected="${state.view === 'grouped'}">Nội dung</button>
           <button type="button" class="nhsk-tab ${state.view === 'practice' ? 'is-active' : ''}" data-nhsk-view="practice" role="tab" aria-selected="${state.view === 'practice'}">Luyện tập</button>
         </div>
+        
       </div>`;
   }
 
 
   function renderCatalogSwitch() {
+    if(state.level === 4) return '';
     const rows = [
       ['', 'Bài hiện tại'],
       ['topics', 'Chủ đề'],
@@ -719,6 +728,7 @@
   }
 
   async function loadCatalogData(level = state.level) {
+    if(Number(level) === 4){state.catalog = ''; state.catalogData = null; state.catalogLoading = false; state.catalogError = ''; render(); return null;}
     const normalizedLevel = Math.max(1, Number(level) || 1);
     if (catalogCache.has(normalizedLevel)) {
       state.catalogData = catalogCache.get(normalizedLevel);
@@ -1169,7 +1179,38 @@
     }));
   }
 
+  const sourceModeChoices=new Map(), sourceDisplayOverrides=new Map();
+  const r414ObjectiveLayers={hanzi:false,pinyin:false,vi:true};
+  const sourceLessonKey=()=>state.lesson?.id||'';
+  function sourceModeActive(){
+    return !state.catalog&&!!state.lesson&&(sourceModeChoices.get(sourceLessonKey())??true);
+  }
+  function setSourceMode(mode){
+    const key=sourceLessonKey();sourceModeChoices.set(key,mode);
+    for(const k of sourceDisplayOverrides.keys())if(k.startsWith(key+':'))sourceDisplayOverrides.delete(k);
+  }
+  window.nhskR4Mode = {
+    active: () => true,
+    available: () => !!state.lesson && !state.catalog && !state.loading,
+    book: () => state.view==='book',
+    source: () => sourceModeActive(),
+    toggle: () => { if(window.nhskR4Mode.available()){setSourceMode(!sourceModeActive());render();} }
+  };
+  function bookVocabPinyin(){return sourceModeActive()?layersForScope('vocabulary').pinyin:state.vocabShowPinyin;}
   function layersForScope(scope) {
+    if(sourceModeActive()){
+      const key=sourceLessonKey()+':'+scope;
+      if(!sourceDisplayOverrides.has(key)){
+        const profile=state.lesson.source?.displayProfile?.layers?.[scope];
+        const fallback=scope==='objective'?{hanzi:false,pinyin:false,vi:true}:{hanzi:true,pinyin:scope==='warmup'||scope==='vocabulary',vi:scope==='vocabulary'};
+        sourceDisplayOverrides.set(key,{...(profile||fallback)});
+      }
+      return sourceDisplayOverrides.get(key);
+    }
+    if(scope==='objective')return r414ObjectiveLayers;
+    if(scope==='question')return state.grammarLayers;
+    if(scope==='warmup-question')return state.warmupLayers;
+
     if (scope === 'passage') return state.passageLayers;
     if (scope === 'grammar') return state.grammarLayers;
     if (scope === 'warmup') return state.warmupLayers;
@@ -1191,12 +1232,27 @@
     </div>`;
   }
 
+  function r413Active(){return p2dCandidate() && Number(state.lesson?.lessonNumber)===3;}
+  function r413Bilingual(row){return p2dLayerText(row,'source-bilingual');}
+  function r413Groups(groups){
+    return renderLayerToggle('source-bilingual','Hiển thị')+groups.map(g=>`<section class="nhsk-grammar-group"><h3>${escapeHtml(g.title)}</h3>${g.rows.map(r=>`<div class="nhsk-r413-row">${r413Bilingual(r)}</div>`).join('')}</section>`).join('');
+  }
+  function r413Summary(section){
+    const display=section.sourceSummary, levels=['Không có vấn đề','Tương đối được','Cần cố gắng hơn'];
+    const progress=summarySectionProgress(section.id);
+    return sectionCard(section.title,renderLayerToggle('source-bilingual','Hiển thị')+`<p>${r413Bilingual(display.intro)}</p><div class="nhsk-summary-table-wrap"><table class="nhsk-summary-table"><thead><tr><th>Nội dung</th>${levels.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${display.rows.map((r,i)=>`<tr><td>${r413Bilingual(r)}</td>${levels.map((l,j)=>`<td><label><input type="radio" name="r413-${attr(section.id)}-${i}" data-r413-summary data-section-id="${attr(section.id)}" data-row="${i}" value="${j}" aria-label="${attr(l)}" ${progress.checks?.[i]?.rating===String(j)?'checked':''}></label></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'学习小结','nhsk-card--summary');
+  }
+  function r413Tracks(section){
+    return p2dCandidate()&&section?.sourceAudioTracks&&!section.sourceAudioTracks.every(r=>!!nhskHsk4AudioLinks[r])?`<p class="nhsk-p2d-instruction">Audio SGK: ${section.sourceAudioTracks.map(escapeHtml).join(' · ')} (chưa gắn file gốc)</p>`:'';
+  }
   function renderObjectives(items) {
+    if(r413Active())return sectionCard('Mục tiêu',renderLayerToggle('objective','Hiển thị')+`<ol class="nhsk-objectives nhsk-r414-objectives">${sortByOrder(items).map(r=>`<li>${p2dLayerText(r,'objective')}</li>`).join('')}</ol>`,'目标');
     return sectionCard('Mục tiêu', `<ol class="nhsk-objectives">${sortByOrder(items).map(item => `<li>${escapeHtml(item.vi)}</li>`).join('')}</ol>`, '目标');
   }
 
   function renderContext(context) {
     if (!context?.hanzi && !context?.vi) return '';
+    if(r413Active())return `<blockquote class="nhsk-context">${r413Bilingual(context)}</blockquote>`;
     return `<blockquote class="nhsk-context"><p class="nhsk-hanzi">${escapeHtml(context.hanzi)}</p><p>${escapeHtml(context.vi)}</p></blockquote>`;
   }
 
@@ -1209,7 +1265,7 @@
   }
 
   function renderDialogue(dialogue) {
-    const layers = state.dialogueLayers;
+    const layers = layersForScope('dialogue');
     return `<div class="nhsk-dialogue">
       ${sortByOrder(dialogue.turns).map(turn => {
         const speakers = selectedSpeakerNames(turn, layers);
@@ -1237,7 +1293,7 @@
         <button type="button" class="${state.vocabViewMode === 'list' ? 'is-active' : ''}" data-nhsk-vocab-view="list" aria-pressed="${state.vocabViewMode === 'list'}" title="Danh sách">☰</button>
         <button type="button" class="${state.vocabViewMode === 'grid' ? 'is-active' : ''}" data-nhsk-vocab-view="grid" aria-pressed="${state.vocabViewMode === 'grid'}" title="Lưới">▦</button>
       </div>` : ''}
-      <button type="button" class="nhsk-icon-toggle ${state.vocabShowPinyin ? 'is-active' : ''}" data-nhsk-vocab-pinyin aria-pressed="${state.vocabShowPinyin}" title="${state.vocabShowPinyin ? 'Ẩn pinyin từ mới' : 'Hiện pinyin từ mới'}">拼</button>
+      <button type="button" class="nhsk-icon-toggle ${bookVocabPinyin() ? 'is-active' : ''}" data-nhsk-vocab-pinyin aria-pressed="${bookVocabPinyin()}" title="${bookVocabPinyin() ? 'Ẩn pinyin từ mới' : 'Hiện pinyin từ mới'}">拼</button>
       ${showFlashcard ? '<button type="button" class="nhsk-icon-toggle nhsk-flashcard-button" data-nhsk-open-flashcards title="Học Flashcard" aria-label="Học Flashcard">🎓 <span>Flashcard</span></button>' : ''}
     </div>`;
   }
@@ -1321,7 +1377,7 @@
     return `
       ${options.audioRef ? `<div class="nhsk-section-meta">${mediaBadge('Audio từ mới', options.audioRef)}</div>` : ''}
       ${options.showControls ? renderVocabularyControls({ grouped: options.grouped }) : ''}
-      <div class="nhsk-vocab-list nhsk-vocab-list--${mode} ${state.vocabShowPinyin ? '' : 'is-pinyin-hidden'}">
+      <div class="nhsk-vocab-list nhsk-vocab-list--${mode} ${bookVocabPinyin() ? '' : 'is-pinyin-hidden'}">
         ${sortedItems.map((item, index) => `
           <article class="nhsk-vocab-item" data-vocab-id="${attr(item.id)}" data-vocab-source-key="${attr(sourceKey(prefix, item, index))}" data-vocab-word="${attr(item.hanzi)}">
             <span class="nhsk-vocab-item__order" ${renderVocabularyLearningState(item.hanzi, learningRecords[index])}>${item.order}</span>
@@ -1340,7 +1396,7 @@
   function renderProperNouns(items, options = {}) {
     if (!items.length) return '';
     const prefix = options.sourcePrefix || `${state.view}:proper-nouns`;
-    return `<div class="nhsk-vocab-list nhsk-vocab-list--list ${state.vocabShowPinyin ? '' : 'is-pinyin-hidden'}">${sortByOrder(items).map((item, index) => `
+    return `<div class="nhsk-vocab-list nhsk-vocab-list--list ${bookVocabPinyin() ? '' : 'is-pinyin-hidden'}">${sortByOrder(items).map((item, index) => `
       <article class="nhsk-vocab-item" data-vocab-id="${attr(item.id)}" data-vocab-source-key="${attr(sourceKey(prefix, item, index))}" data-vocab-word="${attr(item.hanzi)}">
         <span class="nhsk-vocab-item__order">${item.order}</span>
         <button type="button" class="nhsk-vocab-item__open" data-open-word-detail="${attr(item.id)}" aria-label="Mở tra cứu ${attr(item.hanzi)}">
@@ -1354,6 +1410,7 @@
   }
 
   function renderNotes(items) {
+    if(r413Active())return sortByOrder(items).map(item=>`<aside class="nhsk-note"><strong>${escapeHtml(item.title)}</strong>${r413Bilingual(item)}</aside>`).join('');
     return sortByOrder(items).map(item => `<aside class="nhsk-note"><strong>${escapeHtml(item.title)}</strong>${item.hanzi ? `<p class="nhsk-hanzi">${escapeHtml(item.hanzi)}</p>` : ''}<p>${escapeHtml(item.vi)}</p></aside>`).join('');
   }
 
@@ -1370,7 +1427,7 @@
   }
 
   function renderPassage(item) {
-    const layers = state.passageLayers;
+    const layers = layersForScope('passage');
     return `<div class="nhsk-passage">
       ${splitAlignedLines(item).map((row, index) => `<article class="nhsk-dialogue-turn nhsk-passage-turn" data-passage-line="${index + 1}">
         <header><strong>Câu ${index + 1}</strong><button type="button" class="nhsk-speak" data-nhsk-speak="${attr(row.hanzi)}" aria-label="Nghe câu ${index + 1}">🔊</button></header>
@@ -1700,9 +1757,11 @@
   }
 
   function renderWarmupChoiceBank(display = {}) {
+    if(Array.isArray(display.choiceGroups))return display.choiceGroups.map(g=>`<section><h3>${escapeHtml(g.title)}</h3>${renderWarmupChoiceBank({choices:g.choices})}</section>`).join('');
+
     const choices = Array.isArray(display.choices) ? display.choices : [];
     if (!choices.length) return '';
-    const layers = state.warmupLayers;
+    const layers = layersForScope('warmup');
     return `<div class="nhsk-warmup-choices" aria-label="Các lựa chọn">
       ${choices.map(item => `<article class="nhsk-warmup-choice">
         <b>${escapeHtml(item.key || '')}</b>
@@ -1725,21 +1784,22 @@
         ${instructionHanzi ? `<div class="nhsk-warmup-instruction__hanzi"><p class="nhsk-hanzi">${escapeHtml(instructionHanzi)}</p><button type="button" class="nhsk-speak" data-nhsk-speak="${attr(instructionHanzi)}" aria-label="Nghe yêu cầu">🔊</button></div>` : ''}
         ${instructionVi ? `<p>${escapeHtml(instructionVi)}</p>` : ''}
       </section>
-      ${renderSourceVisuals(section.sourceVisuals || [], { variant: 'warmup' })}
+      ${renderSourceVisuals(section.sourceVisuals || [], { variant: state.level === 4 ? 'warmup-hsk4' : 'warmup' })}
       <div class="nhsk-warmup-toolbar">${renderLayerToggle('warmup', 'Từ khởi động')}</div>
       ${renderWarmupChoiceBank(display)}
-      ${renderSourceTaskChecks(section.sourceTasks || [])}`;
+      ${renderSourceTaskChecks(section.sourceTasks || [])}${state.level === 4 && display.pairwork?.length ? `<section class="nhsk-grammar-group"><h3>${r413Active()&&display.pairworkInstructionVi?escapeHtml(display.pairworkInstructionVi):'Làm việc theo cặp'}</h3>${p2dCandidate()?renderLayerToggle('warmup-question','Câu hỏi'):''}<div class="nhsk-grammar-examples">${display.pairwork.map((row,index)=>renderGrammarExample(row,index,p2dCandidate()?'warmup-question':'warmup')).join('')}</div></section>` : ''}`;
     return sectionCard(section.title || 'Khởi động', body, '热身', 'nhsk-card--content-warmup');
   }
 
-  function renderGrammarExample(example, index) {
-    const layers = state.grammarLayers;
+  function renderGrammarExample(example, index, scope = 'grammar') {
+    const layers = layersForScope(scope);
+    const line = value => state.level === 4 ? escapeHtml(value).replace(/\n/g, '<br>') : escapeHtml(value);
     return `<article class="nhsk-grammar-example">
       <header><span>${escapeHtml(example.label || String(index + 1))}</span>${example.hanzi ? `<button type="button" class="nhsk-speak" data-nhsk-speak="${attr(example.hanzi)}" aria-label="Nghe câu ${index + 1}">🔊</button>` : ''}</header>
       <div class="nhsk-grammar-example__lines">
-        ${layers.hanzi && example.hanzi ? `<p class="nhsk-grammar-example__hanzi nhsk-hanzi">${escapeHtml(example.hanzi)}</p>` : ''}
-        ${layers.pinyin && example.pinyin ? `<p class="nhsk-grammar-example__pinyin nhsk-pinyin-text">${escapeHtml(example.pinyin)}</p>` : ''}
-        ${layers.vi && example.vi ? `<p class="nhsk-grammar-example__vi nhsk-translation">${escapeHtml(example.vi)}</p>` : ''}
+        ${layers.hanzi && example.hanzi ? `<p class="nhsk-grammar-example__hanzi nhsk-hanzi">${line(example.hanzi)}</p>` : ''}
+        ${layers.pinyin && example.pinyin ? `<p class="nhsk-grammar-example__pinyin nhsk-pinyin-text">${line(example.pinyin)}</p>` : ''}
+        ${(layers.vi || (sourceModeActive()&&!example.hanzi&&!example.pinyin)) && example.vi ? `<p class="nhsk-grammar-example__vi nhsk-translation">${line(example.vi)}</p>` : ''}
         ${layers.vi && !example.vi ? `<p class="nhsk-grammar-example__vi is-missing">Chưa có bản dịch tiếng Việt trong nguồn.</p>` : ''}
       </div>
     </article>`;
@@ -1770,7 +1830,7 @@
     const sectionPracticeItem = lessonGrammarPracticeItemBySourceRef(sectionRef);
     let exampleIndex = 0;
     return `${includeToolbar ? `<div class="nhsk-grammar-toolbar">${renderLayerToggle('grammar', 'Câu mẫu')}</div>` : ''}
-      ${display.introMarkdown ? `<div class="nhsk-grammar-intro">${renderMarkdown(display.introMarkdown)}</div>` : ''}
+      ${display.introMarkdown ? `<div class="nhsk-grammar-intro">${renderMarkdown(display.introMarkdown)}</div>` : ''}${r413Active()&&display.sourceExplanation?renderLayerToggle('source-bilingual','Giải thích')+r413Bilingual(display.sourceExplanation):''}
       ${groups.map((group, groupIndex) => {
         const examples = Array.isArray(group.examples) ? group.examples : [];
         const title = String(group.title || '').trim();
@@ -1820,8 +1880,39 @@
     return sortByOrder(items).map(item => `<article class="nhsk-group-block"><h3>${escapeHtml(item.title || 'Ví dụ & bài luyện')}</h3>${renderMarkdown(item.markdown || '')}</article>`).join('');
   }
 
+  const p2dSelections = new Map();
+  function p2dCandidate() {
+    return state.level===4 && state.lesson?.source?.verificationStatus==='p2d-structured-content-candidate';
+  }
+  function p2dLayerText(row, scope='grammar') {
+    const layers=layersForScope(scope);
+    const line=v=>escapeHtml(v||'').replace(/\n/g,'<br>');
+    return `<span class="nhsk-p2d-layers">${layers.hanzi&&row.hanzi?`<span class="nhsk-hanzi">${line(row.hanzi)}</span>`:''}${layers.pinyin&&row.pinyin?`<small class="nhsk-pinyin-text nhsk-grammar-example__pinyin">${line(row.pinyin)}</small>`:''}${(layers.vi||!row.hanzi)&&row.vi?`<small class="nhsk-translation nhsk-grammar-example__vi">${line(row.vi)}</small>`:''}</span>`;
+  }
+  function p2dOptions(choices) {
+    return `<div class="nhsk-h4-cloze-options">${choices.map((r,i)=>`<div class="nhsk-h4-cloze-option"><b>${escapeHtml(r.key||String.fromCharCode(65+i))}</b>${p2dLayerText(r)}</div>`).join('')}</div>`;
+  }
+  function p2dReadingTasks(display, sectionId, spoken, position) {
+    const blocks=display.blocks.map((block,b)=>({block,b})).filter(({block})=>position==='before'?block.kind==='reading-mcq':block.kind!=='reading-mcq');
+    const instruction=position==='after'?display.readingInstruction:'';
+    if(!blocks.length&&!instruction)return '';
+    return `<div class="nhsk-p2d-tasks" data-p2d-position="${position}">${instruction?`<p class="nhsk-p2d-instruction">${escapeHtml(instruction)}</p>`:''}${blocks.length?renderLayerToggle('question','Câu hỏi'):''}${blocks.map(({block,b})=>block.kind==='reading-mcq'?`<h3>${escapeHtml(block.originalTitle||block.title)}</h3>${/^Nghe/i.test(block.originalTitle)&&nhskHsk4AudioLinks[display.audioTrack]?mediaBadge('Audio SGK',display.audioTrack):''}${spoken&&/^Nghe/i.test(block.originalTitle)?`<button type="button" class="nhsk-p2d-listen" data-nhsk-speak="${attr(spoken)}">🔊 Nghe máy đọc</button>`:''}<div class="nhsk-p2d-mcq">${block.questions.map((q,i)=>`<fieldset><legend>${i+1}. ${p2dLayerText(q.question,'question')}</legend>${q.choices.map(r=>`<label class="nhsk-p2d-option"><input type="radio" name="p2d-${attr(sectionId)}-${b}-${i}" value="${attr(r.key)}" data-p2d-choice ${p2dSelections.get(`p2d-${sectionId}-${b}-${i}`)===r.key?'checked':''}><b>${escapeHtml(r.key)}</b>${p2dLayerText(r,'question')}</label>`).join('')}</fieldset>`).join('')}</div>`:`<h3>${escapeHtml(block.title)}</h3>${block.items.map((r,i)=>renderGrammarExample(r,i,'question')).join('')}`).join('')}</div>`;
+  }
+  function renderHsk4ExerciseDisplay(display) {
+    return (display?.layered ? renderLayerToggle('grammar','Hiển thị') : '') + (display?.blocks || []).map(block => {
+      const head=(block.title ? `<h3 class="nhsk-h4-exercise-title">${escapeHtml(block.title)}</h3>` : '')+(block.sourceNote ? `<p class="nhsk-p2d-instruction">${escapeHtml(block.sourceNote)}</p>` : '');
+      if(block.kind==='layered-prompts') return head+block.items.map((r,i)=>renderGrammarExample(r,i)).join('');
+      if(block.kind==='layered-word-bank'||block.kind==='layered-cloze') return head+p2dOptions(block.choices)+block.items.map((r,i)=>renderGrammarExample(r,i)).join('');
+      if(block.kind==='picture-writing'&&display.layered) return head+(r413Active()&&block.instruction?r413Bilingual(block.instruction):'')+`<div class="nhsk-h4-writing-grid">${block.items.map(r=>`<article class="nhsk-h4-writing-item">${renderSourceVisuals([r.visual],{variant:'writing-hsk4'})}${p2dLayerText(r)}<div class="nhsk-h4-writing-line"></div></article>`).join('')}</div>`;
+      if(block.kind === 'markdown') return `${head}${renderMarkdown(block.markdown || '')}`;
+      if(block.kind === 'cloze-choice') return `${head}<div class="nhsk-h4-cloze-options">${block.choices.map(choice=>`<div class="nhsk-h4-cloze-option"><b>${escapeHtml(choice.key)}</b><span class="nhsk-hanzi">${escapeHtml(choice.hanzi)}</span></div>`).join('')}</div><div class="nhsk-h4-cloze-passage">${renderMarkdown(block.markdown || '')}</div>`;
+      if(block.kind === 'picture-writing') return `${head}<div class="nhsk-h4-writing-grid">${block.items.map(item=>`<article class="nhsk-h4-writing-item">${renderSourceVisuals([item.visual],{variant:'writing-hsk4'})}<p><span>${escapeHtml(item.label)}.</span> <strong class="nhsk-hanzi">${escapeHtml(item.hanzi)}</strong></p><div class="nhsk-h4-writing-line" aria-hidden="true"></div></article>`).join('')}</div>`;
+      return renderMarkdown(block.markdown || '');
+    }).join('');
+  }
+
   function renderExerciseItems(items = []) {
-    return sortByOrder(items).map(item => `<article class="nhsk-group-block nhsk-exercise-item"><h3>${escapeHtml(item.title || 'Bài tập')}</h3>${item.markdown ? renderMarkdown(item.markdown) : renderActivities([item])}</article>`).join('');
+    return sortByOrder(items).map(item => `<article class="nhsk-group-block nhsk-exercise-item"><h3>${escapeHtml(item.title || 'Bài tập')}</h3>${state.level === 4 && item.exerciseDisplay ? renderHsk4ExerciseDisplay(item.exerciseDisplay) : r413Active()&&item.sourceRows?.[0]?.rows ? r413Groups(item.sourceRows) : item.markdown ? renderMarkdown(item.markdown) : renderActivities([item])}</article>`).join('');
   }
 
   function renderContentSection(section, lesson, idx) {
@@ -1829,10 +1920,11 @@
     const title = normalizedSectionTitle(section.title);
     if (section.kind === 'objectives') return renderObjectives(lesson.entities.objectives || []);
     if (section.kind === 'warmup') return renderWarmupSection(section);
+    if(r413Active()&&section.sourceSummary)return r413Summary(section);
     if (section.summaryDisplay) return renderLearningSummary(section);
     const lessonText = (lesson.entities.lessonTexts || []).find(item => normalizedSectionTitle(item.title) === title);
     const passage = (lesson.entities.passages || []).find(item => normalizedSectionTitle(item.sourceSection || item.title) === title || normalizedSectionTitle(item.title) === title);
-    if (passage) return sectionCard(passage.title, `${renderSourceVisuals(section.sourceVisuals || [], { variant: 'passage' })}${renderLessonTasks(section.markdown || '', section.sourceTasks || [])}<div class="nhsk-subsection-head">${mediaBadge('Audio bài đọc', passage.audioRef)}${mediaBadge('Audio từ mới', passage.vocabularyAudioRef)}${renderLayerToggle('passage', 'Bài đọc')}</div>${renderPassage(passage)}`, '跟读');
+    if (passage) return sectionCard(passage.title, `${p2dCandidate() && passage.context ? renderContext(passage.context) : ''}${r413Tracks(section)}${state.level===4 && section.readingTasks ? p2dReadingTasks(section.readingTasks,section.id,passage.hanzi,'before') : ''}${renderSourceVisuals(section.sourceVisuals || [], { variant: 'passage' })}${renderLessonTasks(section.markdown || '', section.sourceTasks || [])}<div class="nhsk-subsection-head">${mediaBadge('Audio bài đọc', passage.audioRef)}${mediaBadge('Audio từ mới', passage.vocabularyAudioRef)}${renderLayerToggle('passage', 'Bài đọc')}</div>${renderPassage(passage)}${r413Active()&&section.sourceLanguageNotes?renderNotes(section.sourceLanguageNotes):''}${state.level === 4 ? renderVocabulary((lesson.entities.vocabulary || []).filter(row => row.sourceSection === passage.sourceSection), {sourcePrefix: 'book:' + passage.id, showControls: true}) : ''}${state.level===4 && section.readingTasks ? p2dReadingTasks(section.readingTasks,section.id,passage.hanzi,'after') : ''}`, '跟读');
     if (lessonText) return renderLessonText(lessonText, idx, section);
     if (section.kind === 'grammar') return renderGrammarSection(section);
     if (section.kind === 'extension') {
@@ -1840,10 +1932,10 @@
       return sectionCard(section.title, item ? renderExtension(item) : renderMarkdown(section.markdown), '彩蛋', 'nhsk-card--extension');
     }
     if (section.kind === 'exercise') {
-      return sectionCard(section.title, renderMarkdown(section.markdown), '练习', 'nhsk-card--content-exercise');
+      return sectionCard(section.title, state.level === 4 && section.exerciseDisplay ? renderHsk4ExerciseDisplay(section.exerciseDisplay) : renderMarkdown(section.markdown), '练习', 'nhsk-card--content-exercise');
     }
     if (section.kind === 'activity') {
-      return sectionCard(section.title, renderMarkdown(section.markdown), '活动', 'nhsk-card--content-activity');
+      return sectionCard(section.title, r413Active()&&section.sourceActivityGroups?r413Groups(section.sourceActivityGroups):renderMarkdown(section.markdown), '活动', 'nhsk-card--content-activity');
     }
     return sectionCard(section.title, `${renderSourceVisuals(section.sourceVisuals || [])}${renderMarkdown(section.markdown)}`, '', `nhsk-card--content-${escapeHtml(section.kind || 'section')}`);
   }
@@ -1862,6 +1954,8 @@
     const hasInstruction = Boolean(instruction.hanzi || instruction.vi || instruction.audioRef);
     const body = `
       ${renderContext(item.context)}
+      ${r413Tracks(sourceSection)}
+      ${state.level===4 && sourceSection?.readingTasks ? p2dReadingTasks(sourceSection.readingTasks,sourceSection.id,(dialogue?.turns||[]).map(t=>t.hanzi).join('。'),'before') : ''}
       ${renderSourceVisuals(sourceSection?.sourceVisuals || item.sourceVisuals || [])}
       ${hasInstruction ? `<div class="nhsk-instruction"><span>${instruction.hanzi ? `<strong>${escapeHtml(instruction.hanzi)}</strong>` : ''} ${escapeHtml(instruction.vi || '')}</span>${mediaBadge('Audio hội thoại', instruction.audioRef)}</div>` : ''}
       ${renderLessonTasks(sourceSection?.markdown || '', sourceSection?.sourceTasks || [])}
@@ -1869,7 +1963,8 @@
       ${vocab.length ? `<div class="nhsk-subsection-head"><h3>Từ mới</h3>${renderVocabularyControls({ grouped: false })}</div>${renderVocabulary(vocab, { audioRef: item.vocabularyAudioRef, sourcePrefix: `book:${item.id}`, showControls: false })}` : ''}
       ${nouns.length ? `<h3>Danh từ riêng</h3>${renderProperNouns(nouns, { sourcePrefix: `book:${item.id}:proper` })}` : ''}
       ${notes.length ? `<h3>Gợi ý của Tiểu Ngữ</h3>${renderNotes(notes)}` : ''}
-      ${activities.length ? `<h3>Hoạt động</h3>${renderActivities(activities)}` : ''}`;
+      ${activities.length ? `<h3>Hoạt động</h3>${renderActivities(activities)}` : ''}
+      ${state.level===4 && sourceSection?.readingTasks ? p2dReadingTasks(sourceSection.readingTasks,sourceSection.id,(dialogue?.turns||[]).map(t=>t.hanzi).join('。'),'after') : ''}`;
     return sectionCard(item.title, body, `课文 ${item.order}`);
   }
 
@@ -1926,7 +2021,7 @@
     if (key === 'properNouns') body = `<div class="nhsk-subsection-head">${renderVocabularyControls({ grouped: false })}</div>${renderProperNouns(ids.map(id => idx.properNouns.get(id)).filter(Boolean), { sourcePrefix: 'grouped:proper' })}`;
     if (key === 'dialogues') body = `${renderLayerToggle('dialogue', 'Hội thoại')}${ids.map(id => {
       const item = idx.dialogues.get(id);
-      return item ? `<article class="nhsk-group-block"><h3>${escapeHtml(item.sourceHeading.replace(/^\d+(?:\.\d+)*\.\s*/, ''))}</h3>${renderContext(item.context)}${renderDialogue(item)}</article>` : '';
+      return item ? `<article class="nhsk-group-block"><h3>${escapeHtml(item.sourceHeading.replace(/^\d+(?:\.\d+)*\.\s*/, ''))}</h3>${renderContext(item.context)}${p2dCandidate()?mediaBadge('Audio hội thoại',item.audioRef)+mediaBadge('Audio từ mới',state.lesson.entities.lessonTexts.find(x=>x.dialogueId===item.id)?.vocabularyAudioRef):''}${renderDialogue(item)}</article>` : '';
     }).join('')}`;
     if (key === 'languageNotes') body = renderNotes(ids.map(id => idx.languageNotes.get(id)).filter(Boolean));
     if (key === 'passages') body = `${renderLayerToggle('passage', 'Bài đọc')}${ids.map(id => idx.passages.get(id)).filter(Boolean).map(item => `<article class="nhsk-group-block"><h3>${escapeHtml(item.title)}</h3>${mediaBadge('Audio bài đọc', item.audioRef)}${mediaBadge('Audio từ mới', item.vocabularyAudioRef)}${renderPassage(item)}</article>`).join('')}`;
@@ -1939,7 +2034,13 @@
         : renderGrammarItems(ids.map(id => idx.grammar.get(id)).filter(Boolean));
     }
     if (key === 'grammarPlus') body = `<div class="nhsk-hsk-parity nhsk-grammar-plus-parity"><div class="nhsk-grammar-plus-intro"><span>NP+</span><p>Ngữ pháp bổ sung theo đúng bài hiện tại; ngữ pháp gốc của sách vẫn nằm ở tab Ngữ pháp.</p></div><div class="nhsk-grammar-card-list hsk-list hsk-list--grammar">${grammarPlusItems.map((item, index) => renderGrammarCard(item, index, { plus: true })).join('')}</div></div>`;
-    if (key === 'examplesPractice') body = renderExampleItems(ids.map(id => idx.examplesPractice.get(id)).filter(Boolean));
+    if (key === 'examplesPractice') {
+      if(state.level === 4){
+        if(state.filter === 'all') return '';
+        const sections=(lesson.entities.contentSections || []).filter(s=>s.kind==='grammar' && s.grammarDisplay);
+        body=`<div class="nhsk-grammar-toolbar">${renderLayerToggle('grammar','Câu mẫu')}</div>${sections.map(s=>`<article class="nhsk-group-block nhsk-grammar-item">${renderGrammarDisplayBody(s.grammarDisplay,false,s)}</article>`).join('')}`;
+      } else body = renderExampleItems(ids.map(id => idx.examplesPractice.get(id)).filter(Boolean));
+    }
     return sectionCard(label, body, '', `nhsk-card--${key}`);
   }
 
@@ -2220,7 +2321,7 @@
     const group = practiceSourceGroup('grammar');
     return (group.ids || []).map(id => {
       const grammar = idx.grammar?.get(id);
-      if (grammar) return { id, source: 'grammar', kind: 'grammar', hanzi: grammar.structure || grammar.title, pinyin: '', vi: grammar.explanationVi || '', title: grammar.title || 'Ngữ pháp', grammar: { topic: grammar.title || 'Ngữ pháp', pattern: grammar.structure || '', explanation: grammar.explanationVi || '', examples: [] } };
+      if (grammar) return { id, source: 'grammar', kind: 'grammar', hanzi: grammar.structure || grammar.title, pinyin: p2dCandidate() ? grammar.pinyin || '' : '', vi: grammar.explanationVi || '', title: grammar.title || 'Ngữ pháp', grammar: { topic: grammar.title || 'Ngữ pháp', pattern: grammar.structure || '', explanation: grammar.explanationVi || '', examples: p2dCandidate() ? (grammar.examples||[]).map(r=>({hanzi:r.hanzi,pinyin:r.pinyin,meaning:r.vi})) : [] } };
       const note = idx.languageNotes?.get(id);
       if (note) return { id, source: 'grammar', kind: 'grammar', hanzi: note.hanzi || note.title, pinyin: '', vi: note.vi || '', title: note.title || 'Ngữ pháp', grammar: { topic: note.title || 'Ngữ pháp', pattern: note.hanzi || '', explanation: note.vi || '', examples: [] } };
       const word = idx.vocabulary?.get(id);
@@ -2456,7 +2557,7 @@
   }
 
   function renderPracticeMenu() {
-    return `<nav class="nhsk-practice-menu" aria-label="Hoạt động luyện tập">${PRACTICE_ACTIVITIES.map(([id, label, description]) => `<button type="button" class="${state.practiceActivity === id ? 'is-active' : ''}" data-nhsk-practice="${id}" aria-pressed="${state.practiceActivity === id}"><strong>${label}</strong><small>${description}</small></button>`).join('')}</nav>`;
+    return `<nav class="nhsk-practice-menu" aria-label="Hoạt động luyện tập">${PRACTICE_ACTIVITIES.filter(([id])=>!p2dCandidate() || id!=='characters' || state.lesson.entities.characters.length).map(([id, label, description]) => `<button type="button" class="${state.practiceActivity === id ? 'is-active' : ''}" data-nhsk-practice="${id}" aria-pressed="${state.practiceActivity === id}"><strong>${label}</strong><small>${description}</small></button>`).join('')}</nav>`;
   }
 
   function practicePreviewSourceLabel(row) {
@@ -3327,6 +3428,7 @@
 
   function renderPractice(lesson) {
     state.practiceActivity = normalizePracticeActivity(state.practiceActivity || lesson.practicePlan?.defaultActivity);
+    if(p2dCandidate() && state.practiceActivity==='characters' && !lesson.entities.characters.length) state.practiceActivity='flashcards';
     const setup = state.practiceActivityStarted ? '' : renderPracticeSetup();
     const content = state.practiceActivityStarted ? renderPracticeSession() : '';
     const selectedLabels = state.practiceActivity === 'characters'
@@ -3448,7 +3550,7 @@
       return state.lesson;
     }
     if (lessonDataCache.has(key)) return lessonDataCache.get(key);
-    const lessonInfo = state.manifest?.lessons?.find(item => Number(item.level) === Number(level) && Number(item.lessonNumber) === Number(lessonNumber) && String(item.status || '').includes('ready'));
+    const lessonInfo = state.manifest?.lessons?.find(item => Number(item.level) === Number(level) && Number(item.lessonNumber) === Number(lessonNumber) && (String(item.status || '').includes('ready') || (Number(item.level)===4 && item.status==='structured-candidate')));
     if (!lessonInfo) return null;
     const response = await fetch(`data/${lessonInfo.path}`, { cache: 'no-store' });
     if (!response.ok) return null;
@@ -3809,10 +3911,12 @@
 
   function render() {
     if (state.loading) {
+      window.TiengTrungAppShell?.refreshR4Mode?.();
       root.innerHTML = '<section class="nhsk-loading"><span class="nhsk-spinner" aria-hidden="true"></span><span>Đang mở bài học...</span></section>';
       return;
     }
     if (state.error || !state.lesson) {
+      window.TiengTrungAppShell?.refreshR4Mode?.();
       root.innerHTML = `<section class="nhsk-error"><h1>Chưa mở được bài học</h1><p>${escapeHtml(state.error || 'Không tìm thấy dữ liệu.')}</p><a href="../hanzi-stroke/index.html?study=hsk&curriculum=new_hsk&level=1">Quay lại New 3.0</a></section>`;
       return;
     }
@@ -3820,12 +3924,13 @@
     const navigation = state.catalog ? renderCatalogLevelNav() : renderCourseNav();
     const hero = state.catalog ? renderCatalogHero() : renderHero(state.lesson);
     const toolbar = state.catalog ? '' : renderToolbar();
-    root.innerHTML = `<div class="nhsk-page">${navigation}${renderCatalogSwitch()}${hero}${toolbar}<div class="nhsk-content" data-nhsk-content>${content}</div></div>`;
+    root.innerHTML = `<div class="nhsk-page ${p2dCandidate()?'nhsk-p2d-polish':''}">${navigation}${renderCatalogSwitch()}${hero}${toolbar}<div class="nhsk-content" data-nhsk-content>${content}</div></div>`;
     saveSettings();
     syncUrl(true);
     focusLessonWord();
     syncLessonGrammarPractice();
     syncGrammarPopup();
+    window.TiengTrungAppShell?.refreshR4Mode?.();
   }
 
   function toggleLayer(scope, key) {
@@ -3843,6 +3948,14 @@
     });
 
     root.addEventListener('change', event => {
+      const choice=event.target.closest?.('[data-p2d-choice]');
+      if(p2dCandidate() && choice && choice.checked){p2dSelections.set(choice.name,choice.value);return;}
+      const rating=event.target.closest?.('[data-r413-summary]');
+      if(r413Active()&&rating&&rating.checked&&['0','1','2'].includes(rating.value)){
+        const progress=summarySectionProgress(rating.dataset.sectionId);
+        progress.checks=progress.checks||{};
+        progress.checks[rating.dataset.row]={rating:rating.value};saveSummaryProgress();return;
+      }
       const summaryCheck = event.target.closest?.('[data-nhsk-summary-check]');
       if (summaryCheck) {
         const sectionId = summaryCheck.dataset.sectionId || '';
@@ -3954,7 +4067,7 @@
       const layer = event.target.closest('[data-nhsk-layer-scope][data-nhsk-layer]');
       if (layer) { toggleLayer(layer.dataset.nhskLayerScope, layer.dataset.nhskLayer); return; }
       const vocabPinyin = event.target.closest('[data-nhsk-vocab-pinyin]');
-      if (vocabPinyin) { state.vocabShowPinyin = !state.vocabShowPinyin; render(); return; }
+      if (vocabPinyin) { if(sourceModeActive()){const v=layersForScope('vocabulary');v.pinyin=!v.pinyin;}else state.vocabShowPinyin = !state.vocabShowPinyin; render(); return; }
       const vocabView = event.target.closest('[data-nhsk-vocab-view]');
       if (vocabView) { state.vocabViewMode = vocabView.dataset.nhskVocabView === 'grid' ? 'grid' : 'list'; render(); return; }
       const filter = event.target.closest('[data-nhsk-filter]');
@@ -4355,7 +4468,7 @@
   });
 
   async function loadLessonData(level, lessonNumber, options = {}) {
-    const lessonInfo = state.manifest?.lessons?.find(item => Number(item.level) === Number(level) && Number(item.lessonNumber) === Number(lessonNumber) && String(item.status || '').includes('ready'));
+    const lessonInfo = state.manifest?.lessons?.find(item => Number(item.level) === Number(level) && Number(item.lessonNumber) === Number(lessonNumber) && (String(item.status || '').includes('ready') || (Number(item.level)===4 && item.status==='structured-candidate')));
     if (!lessonInfo) throw new Error(`Không tìm thấy HSK ${level} Bài ${lessonNumber}.`);
     stopTrackAudio();
     if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -4400,6 +4513,37 @@
     }
   }
 
+  // HSK4 has a separate runtime overlay so the existing canonical HSK1–3
+  // generator can rebuild its manifest without erasing released HSK4 lessons.
+  function mergeHsk4Manifest(base, extra) {
+    if(base.course.levels.some(row=>Number(row.level)===4)) return base;
+    const rows=extra?.lessons;
+    const level=extra?.level;
+    if(extra?.schemaVersion!=='new-hsk-course.hsk4-overlay.v1' ||
+       level?.level!==4 || level.lessonCount!==20 || !Array.isArray(rows) ||
+       rows.length<1 || rows.length>20 || level.readyLessons!==rows.length ||
+       !rows.every((row,i)=>row.level===4 && row.lessonNumber===i+1 &&
+         row.id==='nhsk-4-'+String(i+1).padStart(2,'0') &&
+         row.path==='hsk4/lesson-'+String(i+1).padStart(2,'0')+'.json' &&
+         ['app-ready','app-ready-preview','structured-candidate'].includes(row.status) &&
+         ['hanzi','pinyin','vi'].every(k=>typeof row.title?.[k]==='string' && row.title[k].trim()))) {
+      throw new Error('Manifest HSK4 không hợp lệ.');
+    }
+    return {...base,course:{...base.course,levels:[...base.course.levels,level]},lessons:[...base.lessons,...rows]};
+  }
+
+  async function loadHsk4Manifest(base) {
+    if(base.course.levels.some(row=>Number(row.level)===4)) return base;
+    try {
+      const response=await fetch('data/hsk4/manifest.json',{cache:'no-store'});
+      if(!response.ok) throw new Error('Không tải được danh sách HSK4 ('+response.status+').');
+      return mergeHsk4Manifest(base,await response.json());
+    } catch(error) {
+      if(state.level===4) throw error;
+      return base; // HSK1–3 remains usable if the optional HSK4 overlay fails.
+    }
+  }
+
   async function load() {
     bindEvents();
 
@@ -4421,9 +4565,9 @@
     try {
       const manifestResponse = await fetch('data/manifest.json', { cache: 'no-store' });
       if (!manifestResponse.ok) throw new Error(`Không tải được manifest (${manifestResponse.status}).`);
-      state.manifest = await manifestResponse.json();
-      const requested = state.manifest.lessons.find(item => Number(item.level) === state.level && Number(item.lessonNumber) === state.lessonNumber && String(item.status || '').includes('ready'));
-      const fallback = requested || state.manifest.lessons.find(item => String(item.status || '').includes('ready'));
+      state.manifest = await loadHsk4Manifest(await manifestResponse.json());
+      const requested = state.manifest.lessons.find(item => Number(item.level) === state.level && Number(item.lessonNumber) === state.lessonNumber && (String(item.status || '').includes('ready') || (Number(item.level)===4 && item.status==='structured-candidate')));
+      const fallback = requested || state.manifest.lessons.find(item => (String(item.status || '').includes('ready') || (Number(item.level)===4 && item.status==='structured-candidate')));
       if (!fallback) throw new Error('Manifest New 3.0 chưa có bài app-ready.');
       await loadLessonData(Number(fallback.level), Number(fallback.lessonNumber), { push: false });
       if (state.catalog) await loadCatalogData(state.level);
