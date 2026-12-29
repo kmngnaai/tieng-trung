@@ -517,9 +517,16 @@
   }
 
   const nhskHsk4AudioLinks = Object.freeze({"1-5": "https://drive.google.com/file/d/1KnKCX7-cxn-RgyO0fa5NYV8bUv9X6Fgr/view", "1-7": "https://drive.google.com/file/d/1B0j1iA_qvRCKsUg6-vUv9pTKjGYsQzRf/view", "1-4": "https://drive.google.com/file/d/1WoAqP9UppxRi3N0FOHomn7hTMoscVa_M/view", "1-8": "https://drive.google.com/file/d/1gDx1rTQooHIhqh9BI2SM_XDdE8znWJeV/view", "1-6": "https://drive.google.com/file/d/1UplOVXi7EInBB8HWqgFttJCjvA0JofK-/view", "1-2": "https://drive.google.com/file/d/1Vl5FCdLHkuZ_-zWv5St5z9Lckn8_B_67/view", "1-1": "https://drive.google.com/file/d/1XUpJo68sAmHFiv6U-U2eEFdaLC1gSxoa/view", "1-3": "https://drive.google.com/file/d/19PBP1tb4r1bg-tjVw62GRb7r54lNCUtM/view", "2-1": "https://drive.google.com/file/d/1ac5y-2Ug7Nz7GV3PqlHNwGMn-yQatyV0/view?usp=drivesdk", "2-6": "https://drive.google.com/file/d/1ViEu_kizl7rQI0SSch27PjthOrGUZ9l1/view?usp=drivesdk", "3-5": "https://drive.google.com/file/d/1PtIaV3mm-FKTzt8Q0tVkGgYNoS4lHcOI/view?usp=drivesdk", "3-8": "https://drive.google.com/file/d/1lM6x0Mws0af_4i_42IaqDY0t9ta9UouR/view?usp=drivesdk", "3-6": "https://drive.google.com/file/d/1MgAAhB33LxggqJYSn0FKasgWnKA6pgzA/view?usp=drivesdk", "3-7": "https://drive.google.com/file/d/19huunG393L9lO1XO1ATeO1Oh6MLcfHgC/view?usp=drivesdk", "3-4": "https://drive.google.com/file/d/16ZU83FTVxyK1weBkzzDstr36SEqx1lnl/view?usp=drivesdk", "3-1": "https://drive.google.com/file/d/14OsKOoi1UPmnzpqq-q0r4W0o6L3v-NBm/view?usp=drivesdk", "3-2": "https://drive.google.com/file/d/1VE-QnmkLJJ9atCDhKqqHThtQ5C7SuSNX/view?usp=drivesdk", "3-3": "https://drive.google.com/file/d/1bsWS1AJvM8SkZHoPS1FI0OvB7Z9q05F1/view?usp=drivesdk", "2-7": "https://drive.google.com/file/d/19opKpI4ytYuKAsr-MqiGwjtC5sTd5Pto/view?usp=drivesdk", "2-8": "https://drive.google.com/file/d/1I9L9K0ieFHqWgrW_Dgnjr1WXqt8hRlow/view?usp=drivesdk", "2-2": "https://drive.google.com/file/d/1yF49lA_6mSmh7vShbD-08d1aSDiCSVfS/view?usp=drivesdk", "2-5": "https://drive.google.com/file/d/1Smin7fKdQHyq7bkcscan7TGEibGcSzha/view?usp=drivesdk", "2-3": "https://drive.google.com/file/d/12fYlBh_fXryzRQPp738tltCBZUB_Ykhf/view?usp=drivesdk", "2-4": "https://drive.google.com/file/d/1w66tmb81g-LvM9ylOghnvec5Xju1mjD4/view?usp=drivesdk"});
+  function hsk4AudioLink(ref) {
+    if (Object.prototype.hasOwnProperty.call(nhskHsk4AudioLinks,ref)) return nhskHsk4AudioLinks[ref];
+    const n=Number(state.lesson?.lessonNumber);
+    if (!Number.isInteger(n)||n<4||n>20||!new RegExp('^'+n+'-[1-8]$').test(String(ref))) return '';
+    const url=state.lesson?.source?.audioLinks?.[ref];
+    return typeof url==='string' && /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]{15,}\/view(?:\?usp=[A-Za-z0-9_-]+)?$/.test(url) ? url : '';
+  }
   function playTrack(ref, button) {
     if (!ref) return;
-    if(state.level === 4){ const url = nhskHsk4AudioLinks[ref]; if(url) window.open(url, '_blank', 'noopener,noreferrer'); else alert('Chưa có liên kết audio này'); return; }
+    if(state.level === 4){ const url = hsk4AudioLink(ref); if(url) window.open(url, '_blank', 'noopener,noreferrer'); else alert('Chưa có liên kết audio này'); return; }
     if (activeAudioButton === button && activeAudio && !activeAudio.paused) {
       activeAudio.pause();
       button.classList.remove('is-playing');
@@ -1232,7 +1239,7 @@
     </div>`;
   }
 
-  function r413Active(){return p2dCandidate() && Number(state.lesson?.lessonNumber)===3;}
+  function r413Active(){return p2dCandidate() && (Number(state.lesson?.lessonNumber)===3 || (Number(state.lesson?.lessonNumber)>=4 && !!state.lesson?.source?.displayProfile?.layers?.["source-bilingual"]));}
   function r413Bilingual(row){return p2dLayerText(row,'source-bilingual');}
   function r413Groups(groups){
     return renderLayerToggle('source-bilingual','Hiển thị')+groups.map(g=>`<section class="nhsk-grammar-group"><h3>${escapeHtml(g.title)}</h3>${g.rows.map(r=>`<div class="nhsk-r413-row">${r413Bilingual(r)}</div>`).join('')}</section>`).join('');
@@ -1240,10 +1247,10 @@
   function r413Summary(section){
     const display=section.sourceSummary, levels=['Không có vấn đề','Tương đối được','Cần cố gắng hơn'];
     const progress=summarySectionProgress(section.id);
-    return sectionCard(section.title,renderLayerToggle('source-bilingual','Hiển thị')+`<p>${r413Bilingual(display.intro)}</p><div class="nhsk-summary-table-wrap"><table class="nhsk-summary-table"><thead><tr><th>Nội dung</th>${levels.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${display.rows.map((r,i)=>`<tr><td>${r413Bilingual(r)}</td>${levels.map((l,j)=>`<td><label><input type="radio" name="r413-${attr(section.id)}-${i}" data-r413-summary data-section-id="${attr(section.id)}" data-row="${i}" value="${j}" aria-label="${attr(l)}" ${progress.checks?.[i]?.rating===String(j)?'checked':''}></label></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'学习小结','nhsk-card--summary');
+    return sectionCard(section.title,renderLayerToggle('source-bilingual','Hiển thị')+`<p>${r413Bilingual(display.intro)}</p><div class="nhsk-summary-table-wrap"><table class="nhsk-summary-table nhsk-summary-table--ratings"><thead><tr><th>Nội dung</th>${levels.map(l=>`<th>${l}</th>`).join('')}</tr></thead><tbody>${display.rows.map((r,i)=>`<tr><td>${r413Bilingual(r)}</td>${levels.map((l,j)=>`<td><label><input type="radio" name="r413-${attr(section.id)}-${i}" data-r413-summary data-section-id="${attr(section.id)}" data-row="${i}" value="${j}" aria-label="${attr(l)}" ${progress.checks?.[i]?.rating===String(j)?'checked':''}><span class="nhsk-summary-rating-label">${escapeHtml(l)}</span></label></td>`).join('')}</tr>`).join('')}</tbody></table></div>`,'学习小结','nhsk-card--summary');
   }
   function r413Tracks(section){
-    return p2dCandidate()&&section?.sourceAudioTracks&&!section.sourceAudioTracks.every(r=>!!nhskHsk4AudioLinks[r])?`<p class="nhsk-p2d-instruction">Audio SGK: ${section.sourceAudioTracks.map(escapeHtml).join(' · ')} (chưa gắn file gốc)</p>`:'';
+    return p2dCandidate()&&section?.sourceAudioTracks&&!section.sourceAudioTracks.every(r=>!!hsk4AudioLink(r))?`<p class="nhsk-p2d-instruction">Audio SGK: ${section.sourceAudioTracks.map(escapeHtml).join(' · ')} (chưa gắn file gốc)</p>`:'';
   }
   function renderObjectives(items) {
     if(r413Active())return sectionCard('Mục tiêu',renderLayerToggle('objective','Hiển thị')+`<ol class="nhsk-objectives nhsk-r414-objectives">${sortByOrder(items).map(r=>`<li>${p2dLayerText(r,'objective')}</li>`).join('')}</ol>`,'目标');
@@ -1786,7 +1793,7 @@
       </section>
       ${renderSourceVisuals(section.sourceVisuals || [], { variant: state.level === 4 ? 'warmup-hsk4' : 'warmup' })}
       <div class="nhsk-warmup-toolbar">${renderLayerToggle('warmup', 'Từ khởi động')}</div>
-      ${renderWarmupChoiceBank(display)}
+      ${renderWarmupChoiceBank(display)}${r413Active()&&section.sourceLanguageNotes?renderNotes(section.sourceLanguageNotes):''}
       ${renderSourceTaskChecks(section.sourceTasks || [])}${state.level === 4 && display.pairwork?.length ? `<section class="nhsk-grammar-group"><h3>${r413Active()&&display.pairworkInstructionVi?escapeHtml(display.pairworkInstructionVi):'Làm việc theo cặp'}</h3>${p2dCandidate()?renderLayerToggle('warmup-question','Câu hỏi'):''}<div class="nhsk-grammar-examples">${display.pairwork.map((row,index)=>renderGrammarExample(row,index,p2dCandidate()?'warmup-question':'warmup')).join('')}</div></section>` : ''}`;
     return sectionCard(section.title || 'Khởi động', body, '热身', 'nhsk-card--content-warmup');
   }
@@ -1896,7 +1903,7 @@
     const blocks=display.blocks.map((block,b)=>({block,b})).filter(({block})=>position==='before'?block.kind==='reading-mcq':block.kind!=='reading-mcq');
     const instruction=position==='after'?display.readingInstruction:'';
     if(!blocks.length&&!instruction)return '';
-    return `<div class="nhsk-p2d-tasks" data-p2d-position="${position}">${instruction?`<p class="nhsk-p2d-instruction">${escapeHtml(instruction)}</p>`:''}${blocks.length?renderLayerToggle('question','Câu hỏi'):''}${blocks.map(({block,b})=>block.kind==='reading-mcq'?`<h3>${escapeHtml(block.originalTitle||block.title)}</h3>${/^Nghe/i.test(block.originalTitle)&&nhskHsk4AudioLinks[display.audioTrack]?mediaBadge('Audio SGK',display.audioTrack):''}${spoken&&/^Nghe/i.test(block.originalTitle)?`<button type="button" class="nhsk-p2d-listen" data-nhsk-speak="${attr(spoken)}">🔊 Nghe máy đọc</button>`:''}<div class="nhsk-p2d-mcq">${block.questions.map((q,i)=>`<fieldset><legend>${i+1}. ${p2dLayerText(q.question,'question')}</legend>${q.choices.map(r=>`<label class="nhsk-p2d-option"><input type="radio" name="p2d-${attr(sectionId)}-${b}-${i}" value="${attr(r.key)}" data-p2d-choice ${p2dSelections.get(`p2d-${sectionId}-${b}-${i}`)===r.key?'checked':''}><b>${escapeHtml(r.key)}</b>${p2dLayerText(r,'question')}</label>`).join('')}</fieldset>`).join('')}</div>`:`<h3>${escapeHtml(block.title)}</h3>${block.items.map((r,i)=>renderGrammarExample(r,i,'question')).join('')}`).join('')}</div>`;
+    return `<div class="nhsk-p2d-tasks" data-p2d-position="${position}">${instruction?`<p class="nhsk-p2d-instruction">${escapeHtml(instruction)}</p>`:''}${blocks.length?renderLayerToggle('question','Câu hỏi'):''}${blocks.map(({block,b})=>block.kind==='reading-mcq'?`<h3>${escapeHtml(block.originalTitle||block.title)}</h3>${/^Nghe/i.test(block.originalTitle)&&hsk4AudioLink(display.audioTrack)?mediaBadge('Audio SGK',display.audioTrack):''}${spoken&&/^Nghe/i.test(block.originalTitle)?`<button type="button" class="nhsk-p2d-listen" data-nhsk-speak="${attr(spoken)}">🔊 Nghe máy đọc</button>`:''}<div class="nhsk-p2d-mcq">${block.questions.map((q,i)=>`<fieldset><legend>${i+1}. ${p2dLayerText(q.question,'question')}</legend>${q.choices.map(r=>`<label class="nhsk-p2d-option"><input type="radio" name="p2d-${attr(sectionId)}-${b}-${i}" value="${attr(r.key)}" data-p2d-choice ${p2dSelections.get(`p2d-${sectionId}-${b}-${i}`)===r.key?'checked':''}><b>${escapeHtml(r.key)}</b>${p2dLayerText(r,'question')}</label>`).join('')}</fieldset>`).join('')}</div>`:`<h3>${escapeHtml(block.title)}</h3>${block.items.map((r,i)=>renderGrammarExample(r,i,'question')).join('')}`).join('')}</div>`;
   }
   function renderHsk4ExerciseDisplay(display) {
     return (display?.layered ? renderLayerToggle('grammar','Hiển thị') : '') + (display?.blocks || []).map(block => {
@@ -1924,7 +1931,7 @@
     if (section.summaryDisplay) return renderLearningSummary(section);
     const lessonText = (lesson.entities.lessonTexts || []).find(item => normalizedSectionTitle(item.title) === title);
     const passage = (lesson.entities.passages || []).find(item => normalizedSectionTitle(item.sourceSection || item.title) === title || normalizedSectionTitle(item.title) === title);
-    if (passage) return sectionCard(passage.title, `${p2dCandidate() && passage.context ? renderContext(passage.context) : ''}${r413Tracks(section)}${state.level===4 && section.readingTasks ? p2dReadingTasks(section.readingTasks,section.id,passage.hanzi,'before') : ''}${renderSourceVisuals(section.sourceVisuals || [], { variant: 'passage' })}${renderLessonTasks(section.markdown || '', section.sourceTasks || [])}<div class="nhsk-subsection-head">${mediaBadge('Audio bài đọc', passage.audioRef)}${mediaBadge('Audio từ mới', passage.vocabularyAudioRef)}${renderLayerToggle('passage', 'Bài đọc')}</div>${renderPassage(passage)}${r413Active()&&section.sourceLanguageNotes?renderNotes(section.sourceLanguageNotes):''}${state.level === 4 ? renderVocabulary((lesson.entities.vocabulary || []).filter(row => row.sourceSection === passage.sourceSection), {sourcePrefix: 'book:' + passage.id, showControls: true}) : ''}${state.level===4 && section.readingTasks ? p2dReadingTasks(section.readingTasks,section.id,passage.hanzi,'after') : ''}`, '跟读');
+    if (passage) return sectionCard(passage.title, `${p2dCandidate() && passage.context ? renderContext(passage.context) : ''}${r413Tracks(section)}${state.level===4 && section.readingTasks ? p2dReadingTasks(section.readingTasks,section.id,passage.hanzi,'before') : ''}${renderSourceVisuals(section.sourceVisuals || [], { variant: 'passage' })}${renderLessonTasks(section.markdown || '', section.sourceTasks || [])}<div class="nhsk-subsection-head">${mediaBadge('Audio bài đọc', passage.audioRef)}${mediaBadge('Audio từ mới', passage.vocabularyAudioRef)}${renderLayerToggle('passage', 'Bài đọc')}</div>${renderPassage(passage)}${r413Active()&&section.sourceLanguageNotes?renderNotes(section.sourceLanguageNotes):''}${state.level === 4 ? renderVocabulary((lesson.entities.vocabulary || []).filter(row => row.sourceSection === passage.sourceSection), {sourcePrefix: 'book:' + passage.id, showControls: true}) : ''}${r413Active()&&section.sourceProperNounIds?.length?'<h3>Danh từ riêng</h3>'+renderProperNouns(section.sourceProperNounIds.map(id=>idx.properNouns.get(id)).filter(Boolean),{sourcePrefix:'book:'+passage.id+':proper'}):''}${state.level===4 && section.readingTasks ? p2dReadingTasks(section.readingTasks,section.id,passage.hanzi,'after') : ''}`, '跟读');
     if (lessonText) return renderLessonText(lessonText, idx, section);
     if (section.kind === 'grammar') return renderGrammarSection(section);
     if (section.kind === 'extension') {

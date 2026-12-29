@@ -28,10 +28,12 @@
   };
 
   function readSettings() {
-    const defaults = { theme: 'system', fontScale: 'default', rememberLast: true };
+    const defaults = { theme: 'light', fontScale: 'default', rememberLast: true };
     try {
       const raw = window.localStorage.getItem(SETTINGS_KEY);
-      return raw ? Object.assign(defaults, JSON.parse(raw)) : defaults;
+      const settings = raw ? Object.assign(defaults, JSON.parse(raw)) : defaults;
+      settings.theme = settings.theme === 'dark' ? 'dark' : 'light';
+      return settings;
     } catch (_error) {
       return defaults;
     }
@@ -43,9 +45,7 @@
 
   function applySettings() {
     const root = document.documentElement;
-    const dark = state.settings.theme === 'dark' || (
-      state.settings.theme === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
-    );
+    const dark = state.settings.theme === 'dark';
     root.classList.toggle('tt-shell-dark', dark);
     const scale = state.settings.fontScale === 'small' ? 0.93 : state.settings.fontScale === 'large' ? 1.08 : 1;
     root.style.setProperty('--tt-shell-font-scale', String(scale));
@@ -104,7 +104,6 @@
         <div class="tt-shell-setting-row">
           <label for="ttThemeSetting">Giao diện</label>
           <select id="ttThemeSetting" data-tt-setting="theme">
-            <option value="system">Theo thiết bị</option>
             <option value="light">Sáng</option>
             <option value="dark">Tối</option>
           </select>
@@ -180,7 +179,7 @@
         closeDrawer();
       }
       if (event.target.closest('[data-tt-reset-settings]')) {
-        state.settings = { theme: 'system', fontScale: 'default', rememberLast: true };
+        state.settings = { theme: 'light', fontScale: 'default', rememberLast: true };
         saveSettings();
         applySettings();
         syncSettingControls(drawer);

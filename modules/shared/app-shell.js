@@ -38,10 +38,12 @@
   };
 
   function readSettings() {
-    const defaults = { theme: 'system', fontScale: 'default' };
+    const defaults = { theme: 'light', fontScale: 'default' };
     try {
       const saved = JSON.parse(window.localStorage.getItem(SETTINGS_KEY) || '{}');
-      return Object.assign({}, defaults, saved && typeof saved === 'object' ? saved : {});
+      const settings = Object.assign({}, defaults, saved && typeof saved === 'object' ? saved : {});
+      settings.theme = settings.theme === 'dark' ? 'dark' : 'light';
+      return settings;
     } catch (_error) {
       return defaults;
     }
@@ -184,8 +186,7 @@
 
   function applySettings() {
     const root = document.documentElement;
-    const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const dark = !r414LessonShell() && (state.settings.theme === 'dark' || (state.settings.theme === 'system' && prefersDark));
+    const dark = !r414LessonShell() && state.settings.theme === 'dark';
     root.dataset.theme = dark ? 'dark' : 'light';
     root.classList.toggle('theme-dark', dark);
     root.style.setProperty('--ui-user-scale', state.settings.fontScale === 'small' ? '.94' : state.settings.fontScale === 'large' ? '1.08' : '1');
@@ -278,7 +279,7 @@
           <label class="ui-settings-row">
             <span><strong class="ui-settings-row__label">Chế độ</strong><small class="ui-settings-row__hint">Theo thiết bị, sáng hoặc tối</small></span>
             <select class="ui-shell-select" data-ui-setting="theme">
-              <option value="system">Tự động</option><option value="light">Sáng</option><option value="dark">Tối</option>
+              <option value="light">Sáng</option><option value="dark">Tối</option>
             </select>
           </label>
           <label class="ui-settings-row">
@@ -562,7 +563,7 @@
         saveSettings(); applySettings(); syncSettings(drawer); return;
       }
       if (event.target.closest('[data-ui-settings-reset]')) {
-        state.settings = { theme: 'system', fontScale: 'default' };
+        state.settings = { theme: 'light', fontScale: 'default' };
         saveSettings(); applySettings(); syncSettings(drawer);
       }
     });
