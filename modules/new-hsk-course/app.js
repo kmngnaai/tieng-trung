@@ -3502,7 +3502,7 @@
     if (!popup) { window.alert('Hãy cho phép mở cửa sổ mới để in hoặc lưu PDF.'); return; }
     try {
       popup.opener = null;
-      const title = `New HSK 3.0 · HSK ${lesson.level} · Bài ${lesson.lessonNumber}`;
+      const title = `New 3.0 · HSK ${lesson.level} · Bài ${lesson.lessonNumber}`;
       const doc = popup.document;
       // The stable renderer already escapes lesson content. Strip interactive
       // controls while preserving vocabulary, pictures, tasks and answer text.
