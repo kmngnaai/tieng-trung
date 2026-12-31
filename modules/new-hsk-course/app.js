@@ -1203,8 +1203,11 @@
     source: () => sourceModeActive(),
     toggle: () => { if(window.nhskR4Mode.available()){setSourceMode(!sourceModeActive());render();} }
   };
-  function bookVocabPinyin(){return sourceModeActive()?layersForScope('vocabulary').pinyin:state.vocabShowPinyin;}
+  function bookVocabPinyin(){return lessonExportRendering || (sourceModeActive()?layersForScope('vocabulary').pinyin:state.vocabShowPinyin);}
+  // Export-only flag: never changes the stored SGK/custom display choices.
+  let lessonExportRendering = false;
   function layersForScope(scope) {
+    if (lessonExportRendering) return {hanzi:true,pinyin:true,vi:true};
     if(sourceModeActive()){
       const key=sourceLessonKey()+':'+scope;
       if(!sourceDisplayOverrides.has(key)){
@@ -2539,6 +2542,10 @@
     const supported = supportedPracticeSources(activity);
     const selected = selectedPracticeSources(activity);
     const allSelected = supported.length > 0 && supported.every(id => selected.includes(id));
+    if (activity === 'flashcards') {
+      const option = (id, label, active, count = '') => `<button type="button" class="${active ? 'is-active' : ''}" data-nhsk-practice-source="${id}" aria-pressed="${active}"><span>${escapeHtml(label)}</span>${count === '' ? '' : `<small>${count}</small>`}</button>`;
+      return `<section class="nhsk-practice-source-box"><div class="nhsk-practice-config-head"><div><strong>Nguồn ôn tập</strong><small>Chọn tất cả hoặc từng phần của bài</small></div><span>${selected.length}/${supported.length}</span></div><div class="nhsk-practice-source-list" role="group" aria-label="Nguồn ôn tập Flashcard">${option('all','Tất cả',allSelected)}${supported.map(id=>option(id,PRACTICE_SOURCE_LABELS[id] || id,selected.includes(id),practiceSourceCount(id))).join('')}</div></section>`;
+    }
     return `<section class="nhsk-practice-source-box"><div class="nhsk-practice-config-head"><div><strong>Nguồn ôn tập</strong><small>Chọn tất cả hoặc từng phần của bài</small></div><span>${selected.length}/${supported.length}</span></div><div class="nhsk-practice-source-chips"><button type="button" class="${allSelected ? 'is-active' : ''}" data-nhsk-practice-source="all">Tất cả</button>${supported.map(id => `<button type="button" class="${selected.includes(id) ? 'is-active' : ''}" data-nhsk-practice-source="${id}">${escapeHtml(PRACTICE_SOURCE_LABELS[id] || id)} <small>${practiceSourceCount(id)}</small></button>`).join('')}</div></section>`;
   }
 
@@ -3433,6 +3440,139 @@
     return '';
   }
 
+  // Local, on-demand export. No new package, fetch, API or persistent setting.
+  function renderLessonExportControls() {
+    return `<section class="nhsk-lesson-export" aria-label="Xuất bài học"><strong>Xuất bài học</strong><div><button type="button" data-nhsk-lesson-export="print">In / lưu PDF</button><button type="button" data-nhsk-lesson-export="csv">Excel (CSV)</button></div><small>PDF: nội dung bài hiện tại · CSV: từ, câu, hội thoại, bài đọc, ngữ pháp</small></section>`;
+  }
+
+  function lessonExportFilename(lesson) {
+    return `New-HSK-${Number(lesson.level)}-Bai-${String(Number(lesson.lessonNumber)).padStart(2,'0')}`;
+  }
+
+  function lessonExportBook(lesson) {
+    const previous = lessonExportRendering;
+    // The summary renderer can initialize missing progress records; export
+    // gets an empty temporary map so the printout is reusable and not personal.
+    const previousSummary = summaryProgress;
+    lessonExportRendering = true;
+    summaryProgress = {};
+    try {
+      return renderBook(lesson);
+    } finally {
+      summaryProgress = previousSummary;
+      lessonExportRendering = previous;
+    }
+  }
+
+  function lessonExportCsvCell(value) {
+    let text = String(value ?? '');
+    // Prevent formulas from being interpreted when opened in a spreadsheet.
+    if (/^[\s\uFEFF]*[=+\-@]/u.test(text) || /^[\t\r\n]/u.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+
+  function lessonExportCsv(lesson) {
+    const rows = [['Cấp','Bài','Nhóm','Hán ngữ','Pinyin','Tiếng Việt','Ghi chú']];
+    for (const source of PRACTICE_SOURCE_IDS) {
+      for (const row of practiceRowsForSource(source, 'flashcards')) {
+        const examples = (row.grammar?.examples || []).map(e=>[e.hanzi,e.pinyin,e.meaning].filter(Boolean).join(' · ')).join('\n');
+        const note = [row.wordClass, row.hanViet, row.note, examples].filter(Boolean).join('\n');
+        rows.push([lesson.level,lesson.lessonNumber,PRACTICE_SOURCE_LABELS[source],row.hanzi,row.pinyin,row.vi,note]);
+      }
+    }
+    return '\uFEFF' + rows.map(row=>row.map(lessonExportCsvCell).join(',')).join('\r\n') + '\r\n';
+  }
+
+  function exportCurrentLesson(format) {
+    const lesson = state.lesson;
+    if (!lesson || state.catalog || !['print','csv'].includes(format)) return;
+    if (format === 'csv') {
+      const url = URL.createObjectURL(new Blob([lessonExportCsv(lesson)], {type:'text/csv;charset=utf-8'}));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = lessonExportFilename(lesson) + '.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+      return;
+    }
+
+    const popup = window.open('', '_blank');
+    if (!popup) { window.alert('Hãy cho phép mở cửa sổ mới để in hoặc lưu PDF.'); return; }
+    try {
+      popup.opener = null;
+      const title = `New HSK 3.0 · HSK ${lesson.level} · Bài ${lesson.lessonNumber}`;
+      const doc = popup.document;
+      // The stable renderer already escapes lesson content. Strip interactive
+      // controls while preserving vocabulary, pictures, tasks and answer text.
+      const tpl = document.createElement('template');
+      tpl.innerHTML = lessonExportBook(lesson);
+      const body = tpl.content;
+      body.querySelectorAll('.nhsk-layer-control,.nhsk-vocab-controls,.nhsk-grammar-toolbar,.nhsk-warmup-toolbar,.nhsk-lesson-grammar-practice,.nhsk-source-task__actions,script,iframe,object,embed').forEach(n=>n.remove());
+      body.querySelectorAll('button').forEach(n=>{
+        if (n.matches('[data-open-word-detail],[data-nhsk-source-visual],[data-nhsk-source-task-choice],[data-nhsk-audio-ref]')) {
+          const replacement = document.createElement(n.matches('[data-nhsk-source-visual]')?'div':'span');
+          replacement.className = n.className;
+          replacement.append(...n.childNodes);
+          n.replaceWith(replacement);
+        } else n.remove();
+      });
+      body.querySelectorAll('details').forEach(n=>{n.open=true;});
+      body.querySelectorAll('select').forEach(n=>{const blank=document.createElement('span');blank.textContent=' ______ ';n.replaceWith(blank);});
+      body.querySelectorAll('input[type="radio"],input[type="checkbox"]').forEach(n=>{n.removeAttribute('checked');n.checked=false;n.disabled=true;});
+      body.querySelectorAll('textarea').forEach(n=>{n.textContent='';n.value='';});
+      body.querySelectorAll('img').forEach(n=>{
+        n.src = new URL(n.getAttribute('src'),document.baseURI).href;
+        n.loading='eager';
+      });
+      doc.open();
+      doc.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escapeHtml(lessonExportFilename(lesson))+'</title><style>'+lessonExportPrintCss+'</style></head><body></body></html>');
+      doc.close();
+      const header = doc.createElement('header');
+      header.innerHTML=`<p>${escapeHtml(title)}</p><h1>${escapeHtml(lesson.title.hanzi)}</h1><p>${escapeHtml(lesson.title.pinyin)}</p><p>${escapeHtml(lesson.title.vi)}</p>`;
+      const toolbar = doc.createElement('div');
+      toolbar.className='print-toolbar';
+      toolbar.innerHTML='<button type="button" disabled>In / Lưu PDF</button><span role="status">Đang tải hình ảnh…</span>';
+      doc.body.append(toolbar,header,doc.importNode(body,true));
+      const button=toolbar.querySelector('button'), status=toolbar.querySelector('[role="status"]');
+      button.addEventListener('click',()=>popup.print());
+      const images=[...doc.images];
+      const imageReady = Promise.all(images.map(img=>img.complete ? Promise.resolve() : new Promise(resolve=>{
+        img.addEventListener('load',resolve,{once:true});
+        img.addEventListener('error',resolve,{once:true});
+        if (img.complete) resolve();
+      })));
+      Promise.race([imageReady,new Promise(resolve=>window.setTimeout(resolve,12000))]).then(()=>{
+        const missing=images.filter(img=>!img.naturalWidth).length;
+        status.textContent=missing ? `Không tải được ${missing} hình. Bạn vẫn có thể in hoặc mở lại.` : 'Sẵn sàng. Chọn Save as PDF / Lưu dưới dạng PDF trong hộp thoại in.';
+        button.disabled=false;
+      });
+    } catch (error) {
+      popup.close();
+      console.error('Cannot export New HSK lesson:',error);
+      window.alert('Chưa xuất được bài học. Vui lòng thử lại.');
+    }
+  }
+
+  const lessonExportPrintCss = `
+    @page{size:A4;margin:14mm}
+    *{box-sizing:border-box}body{font:14px/1.48 system-ui,"Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#17221f;background:white;max-width:820px;margin:20px auto;padding:0 16px;overflow-wrap:anywhere}
+    h1{font-size:25px;margin:0}h2{font-size:19px;border-bottom:1px solid #9abbb0;padding-bottom:5px}h3{font-size:16px;margin:12px 0 5px}p{margin:4px 0}small{font-size:12px}header>span{color:#56726a}
+    .print-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid #ccc}.print-toolbar button{padding:9px 15px;background:#176f61;color:white;border:0;border-radius:6px;font-weight:bold;cursor:pointer}.print-toolbar button:disabled{opacity:.5}
+    .nhsk-card{margin:16px 0}.nhsk-card__head{break-after:avoid}.nhsk-card__head>span{font-size:11px}.nhsk-card__head h2{margin:0}.nhsk-card__body{padding:4px 0}
+    .nhsk-hanzi,.nhsk-dialogue-line--hanzi,.nhsk-vocab-item__word{font-size:16px;font-weight:600;color:#17221f}.nhsk-pinyin-text,.nhsk-vocab-item__pinyin{color:#255f50}.nhsk-translation,.nhsk-vocab-item__meaning{color:#30423d}
+    .nhsk-p2d-layers>*,.nhsk-grammar-example__lines>*,.nhsk-vocab-item__open>*,.nhsk-summary-example small{display:block}
+    .nhsk-vocab-item{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;border-bottom:1px solid #dce4e0;padding:5px 0;break-inside:avoid}.nhsk-vocab-item__meta{font-size:11px;color:#555}.nhsk-vocab-item__order{font-size:12px}
+    .nhsk-dialogue-turn,.nhsk-grammar-example,.nhsk-activity,.nhsk-warmup-word,fieldset,tr{break-inside:avoid}.nhsk-dialogue-turn,.nhsk-grammar-example{border-left:2px solid #9abbb0;padding:4px 8px;margin:5px 0}
+    .nhsk-source-visuals{margin:8px 0}.nhsk-source-visuals__grid,.nhsk-h4-writing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.nhsk-source-visual{break-inside:avoid;text-align:center}.nhsk-source-visual img{max-width:100%;max-height:150px;object-fit:contain}.nhsk-h4-writing-line{border-bottom:1px solid #aaa;height:28px}
+    .nhsk-p2d-option{display:flex;gap:5px;align-items:flex-start;margin:4px 0}.nhsk-p2d-option input{flex:none}.nhsk-p2d-option .nhsk-p2d-layers{flex:1}
+    .nhsk-source-task__question,.nhsk-source-task__match-grid label{margin:4px 0;display:block}.nhsk-source-task__question div{display:flex;gap:14px}.nhsk-source-task__answers{margin:8px 0}.nhsk-source-task__answers summary{font-weight:bold}
+    table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #b2c2bb;padding:5px;vertical-align:top}th{background:#edf5f2}.nhsk-summary-table--ratings th:first-child{width:55%}
+    textarea{width:100%;min-height:45px;border:1px solid #bbb}blockquote{margin:6px 0;padding:7px 10px;border-left:3px solid #aaa}fieldset{min-width:0;border:1px solid #c6d5cf;padding:7px;margin:7px 0}legend{max-width:100%}
+    @media print{body{margin:0;padding:0;max-width:none}.print-toolbar{display:none}h1,h2,h3,legend{break-after:avoid}a{color:inherit;text-decoration:none}}
+  `;
+
   function renderPractice(lesson) {
     state.practiceActivity = normalizePracticeActivity(state.practiceActivity || lesson.practicePlan?.defaultActivity);
     if(p2dCandidate() && state.practiceActivity==='characters' && !lesson.entities.characters.length) state.practiceActivity='flashcards';
@@ -3442,7 +3582,7 @@
       ? ({ core: 'Chữ trọng tâm', all: 'Tất cả chữ chính thức', seen: 'Chữ đã gặp', selected: 'Chữ đã chọn' }[effectiveCharacterScope()] || 'Chữ')
       : selectedPracticeSources().map(id => PRACTICE_SOURCE_LABELS[id] || id).join(' · ');
     const summary = state.practiceActivityStarted ? `<div class="nhsk-practice-session-summary"><span>${escapeHtml(selectedLabels)}</span><span>${state.practiceSessionRows.length || '—'} mục</span></div>` : '';
-    return `${renderPracticeMenu()}<section class="nhsk-practice-panel" data-practice-panel="${attr(state.practiceActivity)}"><div class="nhsk-practice-panel-head"><h2>${escapeHtml(PRACTICE_ACTIVITIES.find(row => row[0] === state.practiceActivity)?.[1] || '')}</h2><button type="button" data-nhsk-practice-reset-settings>${state.practiceActivityStarted ? 'Đổi lựa chọn' : 'Cài đặt'}</button></div>${summary}${setup}${content}</section>`;
+    return `${renderPracticeMenu()}${renderLessonExportControls()}<section class="nhsk-practice-panel" data-practice-panel="${attr(state.practiceActivity)}"><div class="nhsk-practice-panel-head"><h2>${escapeHtml(PRACTICE_ACTIVITIES.find(row => row[0] === state.practiceActivity)?.[1] || '')}</h2><button type="button" data-nhsk-practice-reset-settings>${state.practiceActivityStarted ? 'Đổi lựa chọn' : 'Cài đặt'}</button></div>${summary}${setup}${content}</section>`;
   }
 
 
@@ -4092,7 +4232,17 @@
         return;
       }
       const sourceChip = event.target.closest('[data-nhsk-practice-source]');
-      if (sourceChip) { togglePracticeSource(sourceChip.dataset.nhskPracticeSource || ''); rerenderCurrentContent({ preserveFilter: true }); return; }
+      if (sourceChip) {
+        const sourceId = sourceChip.dataset.nhskPracticeSource || '';
+        togglePracticeSource(sourceId);
+        if (state.practiceActivity === 'flashcards') {
+          rerenderCurrentContent({ preserveScrollY: true });
+          root.querySelector(`[data-nhsk-practice-source="${sourceId}"]`)?.focus({preventScroll:true});
+        } else rerenderCurrentContent({ preserveFilter: true });
+        return;
+      }
+      const lessonExport = event.target.closest('[data-nhsk-lesson-export]');
+      if (lessonExport) { exportCurrentLesson(lessonExport.dataset.nhskLessonExport); return; }
       const practiceItemToggle = event.target.closest('[data-nhsk-practice-item-toggle]');
       if (practiceItemToggle) {
         const activity = practiceItemToggle.dataset.nhskPracticeItemActivity || state.practiceActivity;
