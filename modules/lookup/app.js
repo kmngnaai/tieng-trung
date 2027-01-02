@@ -1100,12 +1100,17 @@ function meaningSummary(data) {
 }
 
 function speak(text) {
-  if (!text || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = 'zh-CN';
-  utterance.rate = 0.72;
-  speechSynthesis.speak(utterance);
+  if(!text)return;
+  const say=window.speechSynthesis;
+  const voice=say?.getVoices().find(v=>v.localService===true&&/^zh(?:[-_]CN|[-_]Hans|[-_]SG)?$/i.test(v.lang));
+  if(!voice||!window.SpeechSynthesisUtterance){
+    el.message.textContent='Chưa có giọng tiếng Trung cục bộ. Hãy cài giọng Mandarin trong Windows hoặc trình duyệt.';
+    el.message.hidden=false;
+    return;
+  }
+  say.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.voice=voice;utterance.lang=voice.lang;utterance.rate=0.72;say.speak(utterance);
 }
 
 function panelTitle(icon, text) {
@@ -1820,7 +1825,13 @@ function initWriter(char) {
       fetch(`${HANZI_DATA_BASE}${encodeURIComponent(character)}.json`)
         .then(response => response.ok ? response.json() : Promise.reject(new Error('Không có dữ liệu nét')))
         .then(onComplete)
-        .catch(onError);
+        .catch(error=> {
+          if(state.writerChar===character&&mount.isConnected){
+            const status=document.querySelector('#writingStatus');
+            if(status)status.textContent='Chưa tải được dữ liệu nét của chữ này.';
+          }
+          if(typeof onError==='function')onError(error);
+        });
     }
   });
 }
@@ -1882,6 +1893,7 @@ function bindDynamicEvents() {
 
 async function runSearch(value, options = {}) {
   const query = clean(value);
+  const hybridRequest = window.TTHybridPreview.begin();
   if (!options.preserveCatalogContext && !options.skipHistory) state.catalogListSnapshot = null;
   el.message.hidden = true;
   if (el.catalog) el.catalog.hidden = Boolean(query) || Boolean(state.catalogList);
@@ -1896,12 +1908,38 @@ async function runSearch(value, options = {}) {
   el.loading.hidden = false;
   el.view.hidden = true;
   try {
-    const data = await resolveQuery(query);
+    let resolved;
+    try {
+      const data = await resolveQuery(query);
+      resolved = data;
+    } catch (error) {
+      const extra = await window.TTHybridPreview.exact(hybridRequest, query);
+      if (!extra) throw error;
+      resolved = {type:'hybrid-supplement', target:query, extra};
+    }
+    if (!window.TTHybridPreview.isCurrent(hybridRequest)) return;
+    if (resolved?.type === 'search-results') {
+      const extra = await window.TTHybridPreview.exact(hybridRequest, query);
+      if (extra) resolved = {type:'hybrid-supplement', target:query, extra};
+    }
+    if (!window.TTHybridPreview.isCurrent(hybridRequest)) return;
+    const data = resolved;
     el.input.value = query;
-    if (data?.type === 'search-results') {
+    if (data?.type === 'hybrid-supplement') {
+      const raw = {...data.extra.supplement.record};
+      raw.pinyin = window.TTHybridPreview.displayPinyin(raw.pinyin);
+      const detail = adaptUnifiedRecord(raw);
+      detail.review = {status:'hybrid-source-preview',warnings:[]};
+      if (data.extra.supplement.referenceHeroVi) { detail.meaningSenses=[]; detail.meaningVi = data.extra.supplement.referenceHeroVi; }
+      render(detail);
+      window.TTHybridPreview.attachSupplement(data.extra, el.view, openTargetWithContext, speak);
+      el.message.hidden = true;
+      if (options.recordRecent !== false) recordSuccessfulLookup(query);
+    } else if (data?.type === 'search-results') {
       renderSearchResults(data);
     } else {
       render(data);
+      window.TTHybridPreview.show(hybridRequest, 'detail', targetOf(data), el.view, el.message, openTargetWithContext, speak);
       if (options.recordRecent !== false) recordSuccessfulLookup(targetOf(data));
     }
     state.traView = 'detail';
@@ -1913,6 +1951,8 @@ async function runSearch(value, options = {}) {
       restoreNavigationPosition(restore);
     }
   } catch (error) {
+    if (!window.TTHybridPreview.isCurrent(hybridRequest)) return;
+    state.current = null;
     el.loading.hidden = true;
     el.view.hidden = true;
     el.view.innerHTML = '';
